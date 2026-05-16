@@ -1,0 +1,8 @@
+.env
+__pycache__/
+.pytest_cache/
+*.pyc
+data/raw/*
+data/output/*
+!data/raw/.gitkeep
+!data/output/.gitkeep
