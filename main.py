@@ -3,7 +3,15 @@ from datetime import datetime, timezone
 from pathlib import Path
 from typing import Any
 
-from config import OUTPUT_DIR, RAW_DIR, ensure_data_dirs, load_settings
+from config import (
+    OUTPUT_DIR,
+    RAW_DIR,
+    ensure_data_dirs,
+    load_settings,
+    missing_required_ci_settings,
+    running_in_github_actions,
+    validate_ci_settings,
+)
 from src.database import load_refined_trends, save_refined_trends
 from src.exporter import export_csv, export_json, write_summary
 from src.github_io import GitHubIO
@@ -22,6 +30,7 @@ def run(limit: int | None = None, region: str | None = None, upload: bool = True
     ensure_data_dirs()
     logger = get_logger(__name__)
     settings = load_settings()
+    validate_ci_settings(settings)
     github = GitHubIO(settings.github_token)
     errors: list[str] = []
 
@@ -81,18 +90,13 @@ def run(limit: int | None = None, region: str | None = None, upload: bool = True
 
 def validate() -> int:
     settings = load_settings()
-    missing = []
-    for name, value in {
-        "SOURCE_GITHUB_REPO": settings.source_github_repo,
-        "SOURCE_DATA_PATH": settings.source_data_path,
-        "OUTPUT_GITHUB_REPO": settings.output_github_repo,
-        "GITHUB_TOKEN": settings.github_token,
-    }.items():
-        if not value:
-            missing.append(name)
+    missing = missing_required_ci_settings(settings)
 
     if missing:
         print("Missing optional/required GitHub run settings:", ", ".join(missing))
+        if running_in_github_actions():
+            print("GitHub Actions runs require these settings. Failing validation.")
+            return 1
         print("Local runs can still work if files are placed in data/raw.")
     else:
         print("Configuration looks ready for GitHub input and output.")

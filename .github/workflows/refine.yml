@@ -8,6 +8,16 @@ on:
 jobs:
   refine:
     runs-on: ubuntu-latest
+    env:
+      SOURCE_GITHUB_REPO: ${{ secrets.SOURCE_GITHUB_REPO }}
+      SOURCE_GITHUB_BRANCH: ${{ secrets.SOURCE_GITHUB_BRANCH }}
+      SOURCE_DATA_PATH: ${{ secrets.SOURCE_DATA_PATH }}
+      OUTPUT_GITHUB_REPO: ${{ secrets.OUTPUT_GITHUB_REPO }}
+      OUTPUT_GITHUB_BRANCH: ${{ secrets.OUTPUT_GITHUB_BRANCH }}
+      OUTPUT_DATA_PATH: ${{ secrets.OUTPUT_DATA_PATH }}
+      GITHUB_TOKEN: ${{ secrets.REFINED_OUTPUT_GITHUB_TOKEN }}
+      USE_AI_REFINEMENT: ${{ secrets.USE_AI_REFINEMENT }}
+      OPENAI_API_KEY: ${{ secrets.OPENAI_API_KEY }}
 
     steps:
       - name: Checkout
@@ -21,15 +31,28 @@ jobs:
       - name: Install dependencies
         run: pip install -r requirements.txt
 
+      - name: Debug environment mapping
+        shell: bash
+        run: |
+          required_vars=(
+            SOURCE_GITHUB_REPO
+            SOURCE_GITHUB_BRANCH
+            SOURCE_DATA_PATH
+            OUTPUT_GITHUB_REPO
+            OUTPUT_GITHUB_BRANCH
+            OUTPUT_DATA_PATH
+            GITHUB_TOKEN
+            USE_AI_REFINEMENT
+            OPENAI_API_KEY
+          )
+
+          for name in "${required_vars[@]}"; do
+            if [ -n "${!name:-}" ]; then
+              echo "$name=SET"
+            else
+              echo "$name=MISSING"
+            fi
+          done
+
       - name: Run refinement
-        env:
-          SOURCE_GITHUB_REPO: ${{ secrets.SOURCE_GITHUB_REPO }}
-          SOURCE_GITHUB_BRANCH: ${{ secrets.SOURCE_GITHUB_BRANCH }}
-          SOURCE_DATA_PATH: ${{ secrets.SOURCE_DATA_PATH }}
-          OUTPUT_GITHUB_REPO: ${{ secrets.OUTPUT_GITHUB_REPO }}
-          OUTPUT_GITHUB_BRANCH: ${{ secrets.OUTPUT_GITHUB_BRANCH }}
-          OUTPUT_DATA_PATH: ${{ secrets.OUTPUT_DATA_PATH }}
-          GITHUB_TOKEN: ${{ secrets.REFINED_OUTPUT_GITHUB_TOKEN }}
-          USE_AI_REFINEMENT: ${{ secrets.USE_AI_REFINEMENT }}
-          OPENAI_API_KEY: ${{ secrets.OPENAI_API_KEY }}
         run: python main.py run

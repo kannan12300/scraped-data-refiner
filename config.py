@@ -27,8 +27,20 @@ class Settings:
     use_ai_refinement: bool
 
 
+REQUIRED_CI_SETTINGS = {
+    "SOURCE_GITHUB_REPO": "source_github_repo",
+    "SOURCE_DATA_PATH": "source_data_path",
+    "OUTPUT_GITHUB_REPO": "output_github_repo",
+    "GITHUB_TOKEN": "github_token",
+}
+
+
+def running_in_github_actions() -> bool:
+    return os.getenv("GITHUB_ACTIONS", "").lower() == "true"
+
+
 def load_settings() -> Settings:
-    if load_dotenv:
+    if load_dotenv and not running_in_github_actions():
         load_dotenv(BASE_DIR / ".env")
 
     return Settings(
@@ -47,3 +59,24 @@ def load_settings() -> Settings:
 def ensure_data_dirs() -> None:
     RAW_DIR.mkdir(parents=True, exist_ok=True)
     OUTPUT_DIR.mkdir(parents=True, exist_ok=True)
+
+
+def missing_required_ci_settings(settings: Settings) -> list[str]:
+    missing = []
+    for env_name, attribute in REQUIRED_CI_SETTINGS.items():
+        if not getattr(settings, attribute):
+            missing.append(env_name)
+    return missing
+
+
+def validate_ci_settings(settings: Settings) -> None:
+    if not running_in_github_actions():
+        return
+
+    missing = missing_required_ci_settings(settings)
+    if missing:
+        raise RuntimeError(
+            "Missing required GitHub Actions environment variables: "
+            + ", ".join(missing)
+            + ". Check repository secrets and workflow env mapping."
+        )
